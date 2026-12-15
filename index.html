@@ -54,6 +54,7 @@
       <button role="tab" data-type="email" aria-selected="false">Email</button>
       <button role="tab" data-type="phone" aria-selected="false">Phone</button>
       <button role="tab" data-type="sms" aria-selected="false">SMS</button>
+      <button role="tab" data-type="app" aria-selected="false">App download</button>
     </div>
 
     <div data-panel="text">
@@ -94,6 +95,14 @@
       <input type="tel" id="s-num" placeholder="+1 555 123 4567">
       <label for="s-body">Message</label>
       <textarea id="s-body"></textarea>
+    </div>
+
+    <div data-panel="app" hidden>
+      <label for="a-ios">Apple App Store link or app ID</label>
+      <input type="text" id="a-ios" placeholder="https://apps.apple.com/app/id123456789" autocomplete="off">
+      <label for="a-and">Google Play link or package name</label>
+      <input type="text" id="a-and" placeholder="https://play.google.com/store/apps/details?id=com.example.app" autocomplete="off">
+      <p class="msg" id="a-hint">Fill in one store for a direct link, or both for a single smart code.</p>
     </div>
 
     <details>
@@ -142,6 +151,24 @@
 
   const esc = s => s.replace(/([\\;,:"])/g, '\\$1');
 
+  function storeUrl(v, kind) {
+    v = v.trim(); if (!v) return '';
+    if (kind === 'ios' && /^\d{6,}$/.test(v)) return 'https://apps.apple.com/app/id' + v;
+    if (kind === 'and' && /^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(v)) return 'https://play.google.com/store/apps/details?id=' + v;
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch { return ''; }
+  }
+
+  function appData() {
+    const i = storeUrl($('a-ios').value, 'ios'), a = storeUrl($('a-and').value, 'and'), h = $('a-hint');
+    if (i && a) {
+      h.textContent = 'Smart code: phones are sent to the right store automatically. It relies on this site (' + location.host + ') staying online.';
+      return new URL('go.html', location.href).href + '#i=' + encodeURIComponent(i) + '&a=' + encodeURIComponent(a);
+    }
+    h.textContent = (i || a) ? 'Direct link to one store. Add the other store to make a smart code for both.' : 'Fill in one store for a direct link, or both for a single smart code.';
+    return i || a;
+  }
+
   function getData() {
     switch (type) {
       case 'text': return $('t-text').value;
@@ -157,6 +184,7 @@
         if ($('e-body').value) q.push('body=' + encodeURIComponent($('e-body').value));
         return 'mailto:' + to + (q.length ? '?' + q.join('&') : '');
       }
+      case 'app': return appData();
       case 'phone': { const n = $('p-num').value.replace(/[^\d+]/g, ''); return n ? 'tel:' + n : ''; }
       case 'sms': {
         const n = $('s-num').value.replace(/[^\d+]/g, ''); if (!n) return '';
