@@ -11,18 +11,18 @@
   header { text-align:center; padding:40px 16px 8px; }
   h1 { margin:0; font-size:2rem; }
   header p { margin:6px 0 0; color:var(--muted); }
-  main { max-width:960px; margin:24px auto 48px; padding:0 16px; display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
-  @media (max-width:760px){ main { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  main { width:min(100% - 32px, 1280px); margin:24px auto 48px; display:grid; grid-template-columns:minmax(0,1fr) clamp(300px,32vw,460px); gap:clamp(12px,2vw,28px); align-items:start; }
+  @media (max-width:760px){ main { grid-template-columns:minmax(0,1fr); } .preview { position:static; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:clamp(14px,2.5vw,28px); min-width:0; }
   .tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
   .tabs button { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:999px; cursor:pointer; font:inherit; color:var(--muted); }
   .tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
   label { display:block; font-size:.85rem; font-weight:600; margin:12px 0 4px; }
   input[type=text], input[type=url], input[type=email], input[type=tel], input[type=password], textarea, select {
     width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:inherit; }
-  textarea { min-height:100px; resize:vertical; }
+  textarea { min-height:clamp(100px,20vh,220px); resize:vertical; }
   input:focus, textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px; }
   .check { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:.9rem; }
   details { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
   summary { cursor:pointer; font-weight:600; }
