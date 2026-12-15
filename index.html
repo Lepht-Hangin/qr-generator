@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR Code Generator</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --ink:#1c1f2a; --muted:#6b7183; --line:#e1e4ec; --accent:#4f46e5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { text-align:center; padding:40px 16px 8px; }
+  h1 { margin:0; font-size:2rem; }
+  header p { margin:6px 0 0; color:var(--muted); }
+  main { max-width:960px; margin:24px auto 48px; padding:0 16px; display:grid; grid-template-columns:1fr 340px; gap:20px; align-items:start; }
+  @media (max-width:760px){ main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { border:1px solid var(--line); background:#fff; padding:7px 14px; border-radius:999px; cursor:pointer; font:inherit; color:var(--muted); }
+  .tabs button[aria-selected=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  label { display:block; font-size:.85rem; font-weight:600; margin:12px 0 4px; }
+  input[type=text], input[type=url], input[type=email], input[type=tel], input[type=password], textarea, select {
+    width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:inherit; }
+  textarea { min-height:100px; resize:vertical; }
+  input:focus, textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .check { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:.9rem; }
+  details { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  summary { cursor:pointer; font-weight:600; }
+  input[type=color] { width:100%; height:38px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input[type=range] { width:100%; }
+  .preview { text-align:center; position:sticky; top:16px; }
+  .qrbox { background:#fff; border:1px dashed var(--line); border-radius:10px; padding:12px; min-height:200px; display:flex; align-items:center; justify-content:center; }
+  canvas { max-width:100%; height:auto; image-rendering:pixelated; }
+  .msg { color:var(--muted); font-size:.9rem; }
+  .msg.err { color:#c62828; }
+  .actions { display:flex; gap:8px; margin-top:14px; }
+  .actions button { flex:1; padding:10px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  .actions button.alt { background:#fff; color:var(--accent); }
+  .actions button:disabled { opacity:.45; cursor:not-allowed; }
+  footer { text-align:center; color:var(--muted); font-size:.8rem; padding-bottom:30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>QR Code Generator</h1>
+  <p>Free, private, runs entirely in your browser.</p>
+</header>
+
+<main>
+  <section class="card">
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-type="text" aria-selected="true">Text / URL</button>
+      <button role="tab" data-type="wifi" aria-selected="false">Wi-Fi</button>
+      <button role="tab" data-type="email" aria-selected="false">Email</button>
+      <button role="tab" data-type="phone" aria-selected="false">Phone</button>
+      <button role="tab" data-type="sms" aria-selected="false">SMS</button>
+    </div>
+
+    <div data-panel="text">
+      <label for="t-text">Text or URL</label>
+      <textarea id="t-text" placeholder="https://example.com">https://example.com</textarea>
+    </div>
+
+    <div data-panel="wifi" hidden>
+      <label for="w-ssid">Network name (SSID)</label>
+      <input type="text" id="w-ssid" autocomplete="off">
+      <label for="w-pass">Password</label>
+      <input type="text" id="w-pass" autocomplete="off">
+      <div class="row">
+        <div>
+          <label for="w-enc">Security</label>
+          <select id="w-enc"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">None</option></select>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="w-hidden"> Hidden network</label>
+    </div>
+
+    <div data-panel="email" hidden>
+      <label for="e-to">To</label>
+      <input type="email" id="e-to" placeholder="name@example.com">
+      <label for="e-sub">Subject</label>
+      <input type="text" id="e-sub">
+      <label for="e-body">Message</label>
+      <textarea id="e-body"></textarea>
+    </div>
+
+    <div data-panel="phone" hidden>
+      <label for="p-num">Phone number</label>
+      <input type="tel" id="p-num" placeholder="+1 555 123 4567">
+    </div>
+
+    <div data-panel="sms" hidden>
+      <label for="s-num">Phone number</label>
+      <input type="tel" id="s-num" placeholder="+1 555 123 4567">
+      <label for="s-body">Message</label>
+      <textarea id="s-body"></textarea>
+    </div>
+
+    <details>
+      <summary>Customize</summary>
+      <div class="row">
+        <div><label for="fg">Foreground</label><input type="color" id="fg" value="#000000"></div>
+        <div><label for="bg">Background</label><input type="color" id="bg" value="#ffffff"></div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="ecc">Error correction</label>
+          <select id="ecc">
+            <option value="L">Low (7%)</option>
+            <option value="M" selected>Medium (15%)</option>
+            <option value="Q">Quartile (25%)</option>
+            <option value="H">High (30%)</option>
+          </select>
+        </div>
+        <div>
+          <label for="margin">Quiet zone: <span id="margin-v">4</span></label>
+          <input type="range" id="margin" min="0" max="10" value="4">
+        </div>
+      </div>
+      <label for="size">Download size: <span id="size-v">1024</span> px</label>
+      <input type="range" id="size" min="256" max="2048" step="64" value="1024">
+    </details>
+  </section>
+
+  <aside class="card preview">
+    <div class="qrbox"><canvas id="canvas" width="300" height="300" hidden></canvas><span id="msg" class="msg">Enter something to generate a QR code.</span></div>
+    <div class="actions">
+      <button id="dl-png" disabled>Download PNG</button>
+      <button id="dl-svg" class="alt" disabled>Download SVG</button>
+    </div>
+    <div class="actions"><button id="copy" class="alt" disabled>Copy image</button></div>
+  </aside>
+</main>
+<footer>Nothing you type leaves this page.</footer>
+
+<script src="qrcode.js"></script>
+<script src="qrcode_UTF8.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  let type = 'text', qr = null;
+
+  const esc = s => s.replace(/([\\;,:"])/g, '\\$1');
+
+  function getData() {
+    switch (type) {
+      case 'text': return $('t-text').value;
+      case 'wifi': {
+        const ssid = $('w-ssid').value; if (!ssid) return '';
+        const enc = $('w-enc').value;
+        return `WIFI:T:${enc};S:${esc(ssid)};` + (enc === 'nopass' ? '' : `P:${esc($('w-pass').value)};`) + ($('w-hidden').checked ? 'H:true;' : '') + ';';
+      }
+      case 'email': {
+        const to = $('e-to').value.trim(); if (!to) return '';
+        const q = [];
+        if ($('e-sub').value) q.push('subject=' + encodeURIComponent($('e-sub').value));
+        if ($('e-body').value) q.push('body=' + encodeURIComponent($('e-body').value));
+        return 'mailto:' + to + (q.length ? '?' + q.join('&') : '');
+      }
+      case 'phone': { const n = $('p-num').value.replace(/[^\d+]/g, ''); return n ? 'tel:' + n : ''; }
+      case 'sms': {
+        const n = $('s-num').value.replace(/[^\d+]/g, ''); if (!n) return '';
+        return 'SMSTO:' + n + ':' + $('s-body').value;
+      }
+    }
+  }
+
+  function build(data) {
+    const q = qrcode(0, $('ecc').value);  // type 0 = auto-size
+    q.addData(data, 'Byte');
+    q.make();
+    return q;
+  }
+
+  function draw(canvas, px) {
+    const n = qr.getModuleCount(), m = +$('margin').value, total = n + 2 * m;
+    const scale = Math.max(1, Math.floor(px / total));
+    const side = total * scale;
+    canvas.width = canvas.height = side;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = $('bg').value; ctx.fillRect(0, 0, side, side);
+    ctx.fillStyle = $('fg').value;
+    for (let r = 0; r < n; r++)
+      for (let c = 0; c < n; c++)
+        if (qr.isDark(r, c)) ctx.fillRect((c + m) * scale, (r + m) * scale, scale, scale);
+  }
+
+  function svg() {
+    const n = qr.getModuleCount(), m = +$('margin').value, total = n + 2 * m;
+    let path = '';
+    for (let r = 0; r < n; r++)
+      for (let c = 0; c < n; c++)
+        if (qr.isDark(r, c)) path += `M${c + m} ${r + m}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges">` +
+      `<rect width="${total}" height="${total}" fill="${$('bg').value}"/><path d="${path}" fill="${$('fg').value}"/></svg>`;
+  }
+
+  function update() {
+    const data = getData(), msg = $('msg'), cv = $('canvas');
+    const btns = ['dl-png', 'dl-svg', 'copy'].map($);
+    $('margin-v').textContent = $('margin').value;
+    $('size-v').textContent = $('size').value;
+    qr = null;
+    if (data) {
+      try { qr = build(data); }
+      catch (e) { msg.textContent = 'Too much data for a QR code — try shortening it or lowering error correction.'; msg.className = 'msg err'; }
+    } else { msg.textContent = 'Enter something to generate a QR code.'; msg.className = 'msg'; }
+    cv.hidden = !qr; msg.hidden = !!qr;
+    btns.forEach(b => b.disabled = !qr);
+    if (qr) draw(cv, 600);
+  }
+
+  function download(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  function bigCanvas() { const c = document.createElement('canvas'); draw(c, +$('size').value); return c; }
+
+  $('dl-png').onclick = () => bigCanvas().toBlob(b => download(b, 'qrcode.png'));
+  $('dl-svg').onclick = () => download(new Blob([svg()], { type: 'image/svg+xml' }), 'qrcode.svg');
+  $('copy').onclick = () => bigCanvas().toBlob(async b => {
+    const btn = $('copy'), old = btn.textContent;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); btn.textContent = 'Copied!'; }
+    catch { btn.textContent = 'Copy not supported'; }
+    setTimeout(() => btn.textContent = old, 1500);
+  });
+
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    type = b.dataset.type;
+    document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+    document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== type);
+    update();
+  });
+  document.querySelectorAll('input, textarea, select').forEach(el => el.addEventListener('input', update));
+  update();
+})();
+</script>
+</body>
+</html>
