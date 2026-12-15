@@ -24,6 +24,10 @@
   input:focus, textarea:focus, select:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
   .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px; }
   .check { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:.9rem; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; }
+  @container (min-width:640px) { .opts { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+  section.card { container-type:inline-size; }
+  .opts label { white-space:nowrap; }
   details { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
   summary { cursor:pointer; font-weight:600; }
   input[type=color] { width:100%; height:38px; padding:2px; border:1px solid var(--line); border-radius:8px; background:#fff; }
@@ -105,13 +109,11 @@
       <p class="msg" id="a-hint">Fill in one store for a direct link, or both for a single smart code.</p>
     </div>
 
-    <details>
-      <summary>Customize</summary>
-      <div class="row">
+    <details open>
+      <summary>Options</summary>
+      <div class="opts">
         <div><label for="fg">Foreground</label><input type="color" id="fg" value="#000000"></div>
         <div><label for="bg">Background</label><input type="color" id="bg" value="#ffffff"></div>
-      </div>
-      <div class="row">
         <div>
           <label for="ecc">Error correction</label>
           <select id="ecc">
@@ -125,9 +127,11 @@
           <label for="margin">Quiet zone: <span id="margin-v">4</span></label>
           <input type="range" id="margin" min="0" max="10" value="4">
         </div>
+        <div>
+          <label for="size">Size: <span id="size-v">1024</span> px</label>
+          <input type="range" id="size" min="256" max="2048" step="64" value="1024">
+        </div>
       </div>
-      <label for="size">Download size: <span id="size-v">1024</span> px</label>
-      <input type="range" id="size" min="256" max="2048" step="64" value="1024">
     </details>
   </section>
 
